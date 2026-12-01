@@ -96,3 +96,22 @@ test('A10: validated round trip, invalid files, atomic replace rollback and clea
     assert.equal(cleared.settings.onboarded, false);
   } finally { source.close(); target.close(); }
 });
+
+test('period dates can be restored across the international calendar boundary', async () => {
+  const { db, close } = sqlite();
+  const origin = 'Asia/Kolkata';
+  const exported = epoch('2027-01-01', '00:10', origin);
+  const previousZone = process.env.TZ;
+  try {
+    await migrate(db);
+    process.env.TZ = origin;
+    await savePeriod(db, randomUUID(), { start_date: '2027-01-01', end_date: null, note: null }, exported);
+    const raw = await exportBackup(db, '1.0.0', exported);
+    process.env.TZ = 'America/Los_Angeles';
+    assert.equal(validateBackup(raw, Buffer.byteLength(raw), exported).period_logs[0].start_date, '2027-01-01');
+  } finally {
+    if (previousZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousZone;
+    close();
+  }
+});

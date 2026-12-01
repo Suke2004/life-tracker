@@ -53,7 +53,9 @@ export function validateBackup(text: string, bytes: number, now = Date.now()): V
   const data = parsed.data;
   const invalid = (): never => { throw new Error('The backup contains inconsistent records or references.'); };
   const tooLate = Math.max(now, data.exportedAt);
-  const today = dayOf(tooLate);
+  // A date-only log can already be today at UTC+14 while the importing
+  // phone is still on yesterday's calendar date.
+  const latestPeriodDate = dayOf(tooLate + 14 * 3600000, 'UTC');
   for (const table of tables) {
     if (new Set(data[table].map(row => row.id)).size !== data[table].length) invalid();
   }
@@ -114,7 +116,7 @@ export function validateBackup(text: string, bytes: number, now = Date.now()): V
   const sleep = [...data.sleep_logs].sort((a, b) => a.started_at - b.started_at);
   if (sleep.some((row, index) => row.ended_at > tooLate || (index > 0 && row.started_at < sleep[index - 1].ended_at))) invalid();
   const periods = [...data.period_logs].sort((a, b) => a.start_date.localeCompare(b.start_date));
-  if (periods.some((row, index) => row.start_date > today || (row.end_date !== null && row.end_date > today) ||
+  if (periods.some((row, index) => row.start_date > latestPeriodDate || (row.end_date !== null && row.end_date > latestPeriodDate) ||
       (index > 0 && (periods[index - 1].end_date === null || row.start_date <= periods[index - 1].end_date!)))) invalid();
   return { ...data, [validatedBrand]: true };
 }

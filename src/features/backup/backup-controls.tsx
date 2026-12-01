@@ -14,7 +14,7 @@ async function shareBackup(db: Database) {
   await shareText(await exportBackup(db, version), 'backup.json', 'application/json');
 }
 
-export function BackupControls() {
+export function BackupControls({ restoreOnly = false }: { restoreOnly?: boolean }) {
   const { db, reload } = useRuntime();
   const router = useRouter();
   const [preview, setPreview] = useState<ValidatedBackup>();
@@ -35,12 +35,12 @@ export function BackupControls() {
   }
 
   return <>
-    <Section>Privacy and backup</Section>
+    {!restoreOnly && <Section>Privacy and backup</Section>}
     <Card>
       <Txt>LifeTrack stores your data on this device. Exported files are readable and can include private financial and health records.</Txt>
-      <Button label="Share JSON backup" disabled={!db || busy} onPress={() => confirm('Share backup?',
+      {!restoreOnly && <Button label="Share JSON backup" disabled={!db || busy} onPress={() => confirm('Share backup?',
         'Choose a trusted location or recipient for your readable JSON file.',
-        () => void run(async () => { if (db) await shareBackup(db); }), 'Share')} />
+        () => void run(async () => { if (db) await shareBackup(db); }), 'Share')} />}
       <Button label="Choose backup to restore" disabled={!db || busy} onPress={() => void run(async () => {
         setPreview(undefined);
         const data = await selectBackup();
@@ -50,7 +50,7 @@ export function BackupControls() {
         <Section>Backup preview</Section>
         {counts.map(([label, count]) => <Row key={label} title={label} value={String(count)} />)}
         <Txt tone="warning">Restoring replaces every current LifeTrack record and preference.</Txt>
-        <Button label="Back up current data first" disabled={busy} onPress={() => void run(async () => { if (db) await shareBackup(db); })} />
+        {!restoreOnly && <Button label="Back up current data first" disabled={busy} onPress={() => void run(async () => { if (db) await shareBackup(db); })} />}
         <Button label="Replace current data" danger disabled={busy} onPress={() => confirm('Replace all LifeTrack data?',
           'This will replace your current records and settings with the backup shown above.',
           () => void run(async () => {
@@ -61,13 +61,13 @@ export function BackupControls() {
           }), 'Replace', true)} />
         <Button label="Cancel restore" disabled={busy} onPress={() => setPreview(undefined)} />
       </>}
-      <Button label="Clear LifeTrack data" danger disabled={busy} onPress={() => confirm('Clear all local records?',
+      {!restoreOnly && <Button label="Clear LifeTrack data" danger disabled={busy} onPress={() => confirm('Clear all local records?',
         'Accounts, health logs, tasks and settings will be erased. Share a backup first if you want to keep a copy.',
         () => void run(async () => {
           if (!db) return;
           await clearUserData(db);
           await afterReplacement(db);
-        }), 'Clear data', true)} />
+        }), 'Clear data', true)} />}
       <Failure error={error} />
     </Card>
   </>;

@@ -57,5 +57,6 @@ export default function Onboarding() {
     </Card>
     <Failure error={error} />
     <Button label="Finish setup" primary busy={busy} onPress={finish} />
+    <Button label="Restore an existing backup" disabled={busy} onPress={() => router.push('/restore')} />
   </Screen>;
 }
