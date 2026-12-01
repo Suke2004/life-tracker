@@ -93,7 +93,9 @@ export function Empty({ children }: PropsWithChildren) {
 }
 
 export function Failure({ error }: { error: string }) {
-  return error ? <Txt tone="warning" style={{ fontWeight: '600' }}><Text accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text></Txt> : null;
+  const { theme } = useRuntime();
+  return error ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
+    style={[styles.text, { color: theme.warning, fontWeight: '600' }]}>{error}</Text> : null;
 }
 
 export function confirm(title: string, description: string, action: () => void, label = 'Confirm', destructive = false) {

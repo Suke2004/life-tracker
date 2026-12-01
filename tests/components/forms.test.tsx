@@ -36,7 +36,8 @@ test('A12: validates a blank amount and gives the field an accessible label', as
   await render(<TransactionForm initial="expense" />);
   expect(screen.getByLabelText('Amount (₹)')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Save transaction' }));
-  await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+  expect(screen.getByText('Enter an INR amount with up to two decimal places.')).toBeTruthy();
+  expect(screen.getByRole('alert')).toBeTruthy();
   expect(mockCreate).not.toHaveBeenCalled();
 });
 
