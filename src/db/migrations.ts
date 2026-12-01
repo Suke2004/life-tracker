@@ -1,4 +1,5 @@
 import type { Database } from './types';
+import { healthMigration } from './health-migration';
 
 export const migrations = [
   `
@@ -40,6 +41,7 @@ export const migrations = [
   );
   CREATE INDEX revisions_transaction ON transaction_revisions(transaction_id);
   `,
+  healthMigration,
 ];
 
 export async function migrate(db: Database) {
