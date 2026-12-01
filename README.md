@@ -2,7 +2,7 @@
 
 LifeTrack is a private, Android-first tracker for INR accounts and transactions, water, medication, sleep, periods and tasks. It uses Expo SDK 58, React Native, Expo Router, strict TypeScript and app-private SQLite. It opens to setup, then five tabs with a shared Quick add button.
 
-[Product requirements](PRD.md) · [Technical requirements](TRD.md) · [P0 checklist](IMPLEMENTATION.md) · [Developer handoff](docs/DEVELOPMENT.md) · [Android QA](docs/ANDROID-QA.md)
+[Product requirements](PRD.md) · [Technical requirements](TRD.md) · [P0 checklist](IMPLEMENTATION.md) · [Developer handoff](docs/DEVELOPMENT.md) · [Android QA](docs/ANDROID-QA.md) · [Verification record](docs/VERIFICATION.md)
 
 ## Run from source
 
