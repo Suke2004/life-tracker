@@ -9,7 +9,7 @@ import { sqlite } from './sqlite';
 test('local month/day boundaries and DST disambiguation', () => {
   assert.equal(monthRange('2026-12', 'Asia/Kolkata')[0], Date.UTC(2026, 10, 30, 18, 30));
   const gap = epoch('2026-03-08', '02:30', 'America/New_York');
-  assert.equal(timeOf(gap, 'America/New_York'), '03:30');
+  assert.equal(timeOf(gap, 'America/New_York'), '03:00');
   assert.equal(epoch('2026-11-01', '01:30', 'America/New_York'), Date.UTC(2026, 10, 1, 5, 30));
   assert.equal(dayOf(Date.UTC(2026, 11, 1, 1), 'America/New_York'), '2026-11-30');
 });

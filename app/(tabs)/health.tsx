@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Choices, Screen } from '../../src/components/ui';
 import { PeriodView, SleepView, WaterView } from '../../src/features/health/log-views';
 
-const modes = [{ key: 'water', label: 'Water' }, { key: 'sleep', label: 'Sleep' }, { key: 'period', label: 'Periods' }] as const;
+import { MedicineView } from '../../src/features/schedule/medicine-view';
+
+const modes = [{ key: 'water', label: 'Water' }, { key: 'medicine', label: 'Medicines' }, { key: 'sleep', label: 'Sleep' }, { key: 'period', label: 'Periods' }] as const;
 type Mode = (typeof modes)[number]['key'];
 
 export default function Health() {
@@ -16,6 +18,7 @@ function HealthView({ initial }: { initial: Mode }) {
   return <Screen title="Health">
     <Choices options={modes} value={view} onChange={setView} />
     {view === 'water' && <WaterView />}
+    {view === 'medicine' && <MedicineView />}
     {view === 'sleep' && <SleepView />}
     {view === 'period' && <PeriodView />}
   </Screen>;

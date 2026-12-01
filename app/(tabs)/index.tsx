@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 export default function Home() {
   const router = useRouter();
   return <Screen title="Today" subtitle={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
-    action={<Button label="Quick add" primary onPress={() => router.push('/quick-add')} />}>
+    action={<Button label="Settings" onPress={() => router.push('/settings')} />}>
     <Overview />
   </Screen>;
 }

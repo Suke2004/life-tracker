@@ -12,6 +12,8 @@ export default function QuickAdd() {
     </Card>
     <Card><Section>Water</Section><WaterButtons /></Card>
     <Card>
+      <Row title="Medication check-in" onPress={() => { router.back(); router.navigate({ pathname: '/health', params: { view: 'medicine' } }); }} />
+      <Row title="Task" onPress={() => router.replace('/task/edit')} />
       <Row title="Sleep" onPress={() => router.replace({ pathname: '/log/edit', params: { type: 'sleep' } })} />
       <Row title="Period" onPress={() => router.replace({ pathname: '/log/edit', params: { type: 'period' } })} />
     </Card>

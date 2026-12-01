@@ -1,9 +1,14 @@
 import { Temporal } from '@js-temporal/polyfill';
 
 export const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
-export const epoch = (day: string, clock: string, zone: string) =>
-  Temporal.PlainDate.from(day).toPlainDateTime(Temporal.PlainTime.from(clock))
-    .toZonedDateTime(zone, { disambiguation: 'compatible' }).epochMilliseconds;
+export function epoch(day: string, clock: string, zone: string) {
+  const requested = Temporal.PlainDate.from(day).toPlainDateTime(Temporal.PlainTime.from(clock));
+  const resolved = requested.toZonedDateTime(zone, { disambiguation: 'compatible' });
+  if (resolved.toPlainDateTime().equals(requested)) return resolved.epochMilliseconds;
+  // On a spring-forward gap, use the first valid instant after the gap.
+  const transition = requested.toZonedDateTime(zone, { disambiguation: 'earlier' }).getTimeZoneTransition('next');
+  return (transition ?? resolved).epochMilliseconds;
+}
 
 export function local(timestamp = Date.now(), zone = deviceZone()) {
   return Temporal.Instant.fromEpochMilliseconds(timestamp).toZonedDateTimeISO(zone);

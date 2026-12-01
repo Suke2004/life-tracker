@@ -8,6 +8,8 @@ import { useRuntime } from '../src/hooks/runtime';
 import { accountTypes, createAccount, type Account } from '../src/services/ledger';
 import { writeSettings } from '../src/services/settings';
 
+import { requestPermission } from '../src/services/native-notifications';
+
 export default function Onboarding() {
   const { db, settings, reload } = useRuntime();
   const router = useRouter();
@@ -17,6 +19,7 @@ export default function Onboarding() {
   const [goal, setGoal] = useState(String(settings.waterGoal));
   const [quietStart, setQuietStart] = useState(settings.quietStart);
   const [quietEnd, setQuietEnd] = useState(settings.quietEnd);
+  const [permission, setPermission] = useState('later');
   const { run, busy, error } = useAction();
 
   function finish() {
@@ -27,6 +30,7 @@ export default function Onboarding() {
         await createAccount(tx, { id: randomUUID(), name, type, opening_balance_paise: parseMoney(balance, true), opened_at: dayRange(dayOf(now))[0] }, now);
         await writeSettings(tx, { ...settings, onboarded: true, waterGoal: Number(goal), quietStart, quietEnd });
       });
+      if (permission === 'now') await requestPermission().catch(() => undefined);
       await reload();
       router.replace('/');
     });
@@ -46,6 +50,10 @@ export default function Onboarding() {
       <Field label="Quiet hours start (HH:MM)" value={quietStart} onChangeText={setQuietStart} maxLength={5} />
       <Field label="Quiet hours end (HH:MM)" value={quietEnd} onChangeText={setQuietEnd} maxLength={5} />
       <Txt tone="muted">Quiet hours pause water alerts. Set medication and task reminders individually.</Txt>
+    </Card>
+    <Card>
+      <Txt>Optional local notifications</Txt>
+      <Choices options={[{ key: 'later', label: 'Set up later' }, { key: 'now', label: 'Ask for permission' }]} value={permission} onChange={setPermission} />
     </Card>
     <Failure error={error} />
     <Button label="Finish setup" primary busy={busy} onPress={finish} />
