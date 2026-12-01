@@ -4,8 +4,8 @@ Run these cases on a clean installation with USB debugging enabled. Use a tempor
 
 ## Install and logging
 
-1. Run `adb devices -l`. When the phone is authorized, run `adb install -r artifacts/LifeTrack-1.0.0-android.apk`.
-2. Start LifeTrack in airplane mode. Finish setup with a user-entered account and decline notifications if prompted. Check all five tabs, settings and global Quick add. There should be no previous records on a clean installation.
+1. Run `adb devices -l`. When the phone is authorized, run `adb -d install -r artifacts/LifeTrack-1.0.0-android.apk`.
+2. Start LifeTrack in airplane mode. Check that setup offers Restore an existing backup. Finish setup with a user-entered account and decline notifications if prompted. Check all five tabs, settings and global Quick add. There should be no previous records on a clean installation.
 3. Enter PRD A01/A02. Check both account balances, the monthly totals and the expense CSV. Archive an account and confirm its balance still counts.
 4. Add 250 and 500 ml from Quick add. Remove 250 ml from Water. Log 23:30 to 07:00 and verify 7h 30m under the wake date. Check in-progress and ended period entries.
 5. Force-close after a committed save, relaunch and verify the records persisted. The Android force-stop test for notification delivery is separate.
@@ -27,4 +27,4 @@ Record phone make, model, Android version, exact-alarm status, channel status, b
 | Battery saver, OEM battery restrictions and DND | Test each configuration independently and record delay or suppression. |
 | Timezone change and renewal | Reopen in a different timezone and compare future times and completed history. Reopen before the oldest channel coverage expires. |
 
-`adb shell am start -n com.personal.lifetrack/.MainActivity` opens the installed release. The app’s Settings status reports what was registered with Android. Use the notification shade or request/notification list to establish what actually arrived.
+`adb -d shell am start -n com.personal.lifetrack/.MainActivity` opens the installed release. The app’s Settings status reports what was registered with Android. Use the notification shade or request/notification list to establish what actually arrived.

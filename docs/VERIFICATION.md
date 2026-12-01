@@ -14,3 +14,12 @@
 | A12 | Form tests verify accessible amount entry, actionable validation and one posting while Save is pending. |
 
 Host checks passed with Node 24 using SQLite via `node:sqlite`, Jest and React Native Testing Library. TypeScript, 12 domain and integration tests, four component tests, Expo Doctor (20 checks), and Android JavaScript export passed. Native and OS-delivery evidence is recorded separately below.
+
+## Android release, 2 December 2026
+
+- Windows Gradle assembled the standalone APK at `artifacts/LifeTrack-1.0.0-android.apk`. It is 62,686,751 bytes. Build Tools 37.0.0 verified its APK Signature Scheme v2 signature. SHA-256 is `E338A85077DAAEF00B4F714A083B201D81B6BBB0E36B8D874E3E583B25707219`.
+- Package `com.personal.lifetrack` version 1.0.0 (1) targets Android API 36 and includes ARM64 and x86-64. The packaged manifest has `allowBackup=false` and omits Internet, exact-alarm, legacy external storage and overlay permissions.
+- Local recovery used the official Google Maven Prefab CLI 2.1.0 cached in a temporary Gradle repository after a DNS lookup failure. The app CMake object path cap of 245 resolved the Windows Ninja path limit. The final build reused completed tasks after the release manifest change. The earlier EAS fallback was canceled after local packaging succeeded.
+- An Android 16/API 36 x86-64 emulator started the app in airplane mode with no active default network. It showed the onboarding restore entry and all five tabs after setup. Quick add persisted a 250 ml water record through force-stop, relaunch and an in-place installation of the final APK. The period screen saved and listed an in-progress record.
+- On the final APK, Settings showed notifications off, the Android permission grant dialog appeared, and Settings showed notifications allowed after granting access. In airplane mode with the app backgrounded, Android reported the Schedule-channel test notification within 33 seconds of scheduling. Tap routing and the full lock-screen, reboot, force-stop and battery-saver delivery matrix remain device checks.
+- ADB showed the emulator and zero physical phones. Run `adb -d install -r artifacts/LifeTrack-1.0.0-android.apk` with an authorized phone, then follow [Android QA](ANDROID-QA.md) to verify physical-device behavior.
