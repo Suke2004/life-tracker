@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Card, Choices, Failure, Field, Screen, Section, Txt, useAction } from '../src/components/ui';
 import { ReminderSettings } from '../src/features/schedule/reminder-settings';
+import { BackupControls } from '../src/features/backup/backup-controls';
 import { deviceZone } from '../src/domain/time';
 import { useRuntime } from '../src/hooks/runtime';
 import { writeSettings, type Settings } from '../src/services/settings';
@@ -49,5 +50,6 @@ export default function SettingsRoute() {
     })} />
     <Section>Notifications</Section>
     <ReminderSettings />
+    <BackupControls />
   </Screen>;
 }

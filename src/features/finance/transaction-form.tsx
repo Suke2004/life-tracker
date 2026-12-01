@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { Button, Card, Choices, confirm, Empty, Failure, Field, Screen, State, Txt, useAction } from '../../components/ui';
@@ -50,7 +51,6 @@ export function TransactionForm({ existing, initial }: { existing?: Transaction;
       if (currentAccount && currentAccount.balance_paise + originalDebit < input.amount_paise) {
         const accepted = await new Promise<boolean>(resolve => {
           // Both exits resolve so cancelling the warning releases the save lock.
-          const { Alert } = require('react-native') as typeof import('react-native');
           Alert.alert('Negative balance', 'This debit will leave the selected account below zero.', [
             { text: 'Cancel', onPress: () => resolve(false), style: 'cancel' }, { text: 'Save', onPress: () => resolve(true) },
           ], { cancelable: true, onDismiss: () => resolve(false) });

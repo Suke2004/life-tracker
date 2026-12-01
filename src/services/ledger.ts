@@ -67,7 +67,7 @@ export async function ledgerBalance(db: Sql, before: number) {
   const row = await db.getFirstAsync<{ total: number }>('SELECT COALESCE(SUM(opening_balance_paise),0) AS total FROM accounts WHERE opened_at<?', before);
   // Every included transfer has equal debits and credits. The aggregate
   // therefore needs only opening balances and external cash flow.
-  const flow = await cashFlow(db, 0, before);
+  const flow = await cashFlow(db, -Number.MAX_SAFE_INTEGER, before);
   return (row?.total ?? 0) + flow.income - flow.expense;
 }
 
@@ -93,7 +93,7 @@ export function listTransactions(db: Sql, filters: {
       AND (? IS NULL OR t.category_id=?) AND t.occurred_at>=? AND t.occurred_at<?
     ORDER BY t.occurred_at DESC,t.created_at DESC,t.id LIMIT ? OFFSET ?
   `, search, search, filters.kind ?? null, filters.kind ?? null, filters.account ?? null, filters.account ?? null,
-  filters.account ?? null, filters.category ?? null, filters.category ?? null, filters.start ?? 0, filters.end ?? Number.MAX_SAFE_INTEGER,
+  filters.account ?? null, filters.category ?? null, filters.category ?? null, filters.start ?? -Number.MAX_SAFE_INTEGER, filters.end ?? Number.MAX_SAFE_INTEGER,
   filters.limit ?? -1, filters.offset ?? 0);
 }
 

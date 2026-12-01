@@ -5,6 +5,7 @@ import type { Database } from '../db/types';
 import { defaults, readSettings, type Settings } from '../services/settings';
 import { dark, light } from '../theme/theme';
 import { useReminders } from './use-reminders';
+import { cleanOldExports } from '../services/files';
 import type { ReminderStatus } from '../services/native-notifications';
 
 type Runtime = {
@@ -43,6 +44,7 @@ export function RuntimeProvider({ children }: PropsWithChildren) {
   }
 
   useEffect(() => {
+    cleanOldExports();
     void reload();
     const listener = AppState.addEventListener('change', state => { if (state === 'active') refresh(); });
     const timer = setInterval(() => { if (AppState.currentState === 'active') refreshViews(); }, 60_000);

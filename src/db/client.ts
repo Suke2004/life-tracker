@@ -1,6 +1,6 @@
 import { openDatabaseAsync } from 'expo-sqlite';
 import { migrate } from './migrations';
-import type { Database, Sql } from './types';
+import type { Bind, Database } from './types';
 
 let opened: Promise<Database> | undefined;
 
@@ -17,9 +17,9 @@ async function connect(): Promise<Database> {
   const db: Database = {
     runAsync: (sql, ...values) => queue(() => native.runAsync(sql, ...values)),
     execAsync: sql => queue(() => native.execAsync(sql)),
-    getAllAsync: <T>(sql: string, ...values: Parameters<Sql['runAsync']> extends [string, ...infer V] ? V : never) =>
+    getAllAsync: <T>(sql: string, ...values: Bind[]) =>
       queue(() => native.getAllAsync<T>(sql, ...values)),
-    getFirstAsync: <T>(sql: string, ...values: Parameters<Sql['runAsync']> extends [string, ...infer V] ? V : never) =>
+    getFirstAsync: <T>(sql: string, ...values: Bind[]) =>
       queue(() => native.getFirstAsync<T>(sql, ...values)),
     atomic: operation => queue(async () => {
       await native.execAsync('BEGIN IMMEDIATE');

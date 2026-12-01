@@ -1,6 +1,7 @@
 import type { Database } from './types';
 import { healthMigration } from './health-migration';
 import { scheduleMigration } from './schedule-migration';
+import { seedCategories } from './seed-categories';
 
 export const migrations = [
   `
@@ -15,11 +16,7 @@ export const migrations = [
     id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('income','expense')),
     archived_at INTEGER
   );
-  INSERT INTO categories (id,name,kind) VALUES
-    ('salary','Salary','income'), ('gift','Gift','income'), ('income-other','Other','income'),
-    ('food','Food','expense'), ('transport','Transport','expense'), ('shopping','Shopping','expense'),
-    ('home','Home','expense'), ('health','Health','expense'), ('bills','Bills','expense'),
-    ('expense-other','Other','expense');
+  ${seedCategories}
   CREATE TABLE transactions (
     id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL,
     amount_paise INTEGER NOT NULL CHECK(typeof(amount_paise) = 'integer' AND amount_paise BETWEEN 1 AND 99999999999),
