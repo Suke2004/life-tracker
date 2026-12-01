@@ -1,6 +1,7 @@
 param(
   [string]$Artifacts,
-  [string]$Architectures = 'arm64-v8a,x86_64'
+  [string]$Architectures = 'arm64-v8a,x86_64',
+  [string]$GradleInitScript
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
@@ -13,13 +14,17 @@ if (!$env:JAVA_HOME -or !(Test-Path (Join-Path $env:JAVA_HOME 'bin/javac.exe')))
 }
 $env:EXPO_NO_TELEMETRY = '1'
 $env:NODE_ENV = 'production'
+$GradleArguments = @(':app:assembleRelease', "-PreactNativeArchitectures=$Architectures", '--console=plain', '-Pexpo.android.cmakeObjectPathMax=245')
+if ($GradleInitScript) {
+  $GradleArguments += @('-I', (Resolve-Path -LiteralPath $GradleInitScript).Path)
+}
 Push-Location $Root
 try {
-  & npx.cmd expo prebuild --platform android --no-install
+  & npx.cmd expo prebuild --platform android --no-install --no-clean
   if ($LASTEXITCODE -ne 0) { throw 'Expo Android prebuild failed.' }
   Push-Location (Join-Path $Root 'android')
   try {
-    & .\gradlew.bat ':app:assembleRelease' "-PreactNativeArchitectures=$Architectures" '--console=plain'
+    & .\gradlew.bat @GradleArguments
     if ($LASTEXITCODE -ne 0) { throw 'Gradle failed to assemble the Android APK.' }
   } finally { Pop-Location }
   $Apk = Join-Path $Root 'android/app/build/outputs/apk/release/app-release.apk'
