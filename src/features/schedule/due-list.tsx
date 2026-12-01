@@ -29,7 +29,9 @@ export function DueList({ kind, initial = 'today' }: { kind: Rule['kind']; initi
     const now = Date.now();
     const today = dayOf(now);
     const [start, end] = dayRange(today);
-    return listDue(db, kind, filter, filter === 'upcoming' ? end : start, filter === 'upcoming' ? dayRange(addDays(today, 13))[1] : end,
+    return listDue(db, kind, filter, filter === 'upcoming' ? end : start, filter === 'upcoming'
+      ? kind === 'task' ? Number.MAX_SAFE_INTEGER : dayRange(addDays(today, 13))[1]
+      : end,
       now, kind === 'medication' ? settings.medicineGrace : 0, limit);
   }, JSON.stringify([kind, filter, limit, settings.medicineGrace]));
   return <>

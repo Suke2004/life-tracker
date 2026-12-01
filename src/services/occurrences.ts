@@ -10,6 +10,22 @@ export function matchesDay(rule: Rule, day: string) {
   return rule.frequency === 'daily' || Boolean(rule.weekdays_mask & (1 << (dayOfWeek(day) - 1)));
 }
 
+function materializationEnd(rule: Rule, horizon: string) {
+  if (rule.frequency === 'once') return rule.start_local_date;
+  let last = horizon;
+  // Keep the first date of a future task series visible and editable even
+  // before its alerts fall within the rolling notification horizon.
+  if (rule.kind === 'task') {
+    for (let offset = 0; offset < 7; offset++) {
+      const day = addDays(rule.start_local_date, offset);
+      if (!matchesDay(rule, day)) continue;
+      if (day > last) last = day;
+      break;
+    }
+  }
+  return rule.end_local_date && rule.end_local_date < last ? rule.end_local_date : last;
+}
+
 export async function materialize(db: Database, id: () => string, now = Date.now(), zone = deviceZone()) {
   const today = dayOf(now, zone);
   const last = addDays(today, WINDOW_DAYS - 1);
@@ -33,7 +49,7 @@ export async function materialize(db: Database, id: () => string, now = Date.now
       // Always consider today onward. A watermark limits repeated historical expansion.
       const first = rule.frequency === 'once' ? rule.start_local_date :
         [start < today ? start : today, earliest, rule.start_local_date].sort().at(-1)!;
-      const end = rule.end_local_date && rule.end_local_date < last ? rule.end_local_date : last;
+      const end = materializationEnd(rule, last);
       const existing = await tx.getAllAsync<Occurrence>('SELECT * FROM occurrences WHERE rule_id=? AND local_date>=?', rule.id, first);
       const byKey = new Map(existing.map(row => [row.occurrence_key, row]));
       const desired = new Set<string>();
@@ -81,7 +97,7 @@ export async function cancelByRule(tx: Sql, id: string, now: number) {
   await tx.runAsync("UPDATE occurrences SET status='canceled',canceled_by_rule=1,snooze_until=NULL,updated_at=? WHERE id=? AND status='pending'", now, id);
 }
 
-const dueSelect = `SELECT o.*, r.kind, r.owner_id, r.title, m.dose_text, m.instructions, t.description, t.priority
+const dueSelect = `SELECT o.*, r.kind, r.owner_id, r.title, r.lead_minutes, r.notify, r.enabled AS rule_enabled, m.dose_text, m.instructions, t.description, t.priority
   FROM occurrences o JOIN schedule_rules r ON r.id=o.rule_id
   LEFT JOIN medications m ON r.kind='medication' AND m.id=r.owner_id
   LEFT JOIN tasks t ON r.kind='task' AND t.id=r.owner_id`;
@@ -124,10 +140,13 @@ export function snooze(db: Database, id: string, minutes: number, now: number) {
     const row = await getOccurrence(tx, id);
     if (!row || row.status !== 'pending') throw new Error('Only pending occurrences can be snoozed.');
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 120) throw new Error('Choose a snooze from 1 to 120 minutes.');
-    if (row.due_at > now + minutes * 60000 && (!row.snooze_until || row.snooze_until > now + minutes * 60000)) {
-      throw new Error('Choose a snooze time later than the scheduled time.');
+    if (!row.notify || (row.kind === 'medication' && !row.rule_enabled)) {
+      throw new Error('Turn on the reminder to snooze this occurrence.');
     }
-    await tx.runAsync('UPDATE occurrences SET snooze_until=?,updated_at=? WHERE id=?', now + minutes * 60000, now, id);
+    const snoozedTo = now + minutes * 60000;
+    const currentAlert = row.snooze_until ?? row.due_at - row.lead_minutes * 60000;
+    if (snoozedTo <= currentAlert) throw new Error('Choose a snooze time later than the current reminder.');
+    await tx.runAsync('UPDATE occurrences SET snooze_until=?,updated_at=? WHERE id=?', snoozedTo, now, id);
   });
 }
 

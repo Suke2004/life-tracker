@@ -44,7 +44,8 @@ export async function desiredReminders(db: Database, settings: Settings, now: nu
     id: string; kind: 'medication' | 'task'; title: string; trigger_at: number;
   }>(`SELECT o.id,r.kind,r.title,COALESCE(o.snooze_until,o.due_at-r.lead_minutes*60000) AS trigger_at
     FROM occurrences o JOIN schedule_rules r ON r.id=o.rule_id
-    WHERE o.status='pending' AND r.notify=1 AND trigger_at>? AND trigger_at<?
+    WHERE o.status='pending' AND r.notify=1 AND (r.kind='task' OR r.enabled=1)
+      AND trigger_at>? AND trigger_at<?
     ORDER BY trigger_at,o.id`, now, through);
   for (const row of rows) {
     const medication = row.kind === 'medication';

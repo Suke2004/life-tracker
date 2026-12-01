@@ -45,6 +45,7 @@ export type Rule = z.infer<typeof ruleSchema>;
 export type Occurrence = z.infer<typeof occurrenceSchema>;
 export type Due = Occurrence & {
   kind: Rule['kind']; owner_id: string; title: string; dose_text: string | null;
+  lead_minutes: number; notify: 0 | 1; rule_enabled: 0 | 1;
   instructions: string | null; description: string | null; priority: Task['priority'] | null;
 };
 

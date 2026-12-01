@@ -19,6 +19,9 @@ export async function insertRule(tx: Sql, id: string, kind: Rule['kind'], owner:
 
 async function disableRule(tx: Sql, ruleId: string, now: number, from = now + 1) {
   await tx.runAsync('UPDATE schedule_rules SET enabled=0,revision=revision+1,updated_at=? WHERE id=?', now, ruleId);
+  await tx.runAsync(`UPDATE occurrences SET snooze_until=NULL,updated_at=?
+    WHERE rule_id=? AND status='pending' AND snooze_until IS NOT NULL
+      AND EXISTS (SELECT 1 FROM schedule_rules WHERE id=? AND kind='medication')`, now, ruleId, ruleId);
   const pending = await tx.getAllAsync<{ id: string }>("SELECT id FROM occurrences WHERE rule_id=? AND status='pending' AND due_at>=?", ruleId, from);
   for (const row of pending) await cancelByRule(tx, row.id, now);
 }

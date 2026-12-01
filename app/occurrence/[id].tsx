@@ -38,7 +38,7 @@ export default function OccurrenceRoute() {
     {item.status === 'pending' && <>
       <Button label={medicine ? 'Mark taken' : 'Mark complete'} primary disabled={busy} onPress={() => update(medicine ? 'taken' : 'completed')} />
       <Button label={medicine ? 'Skip dose' : 'Cancel occurrence'} disabled={busy} onPress={() => update(medicine ? 'skipped' : 'canceled')} />
-      {[10, 30].map(minutes => <Button key={minutes} label={'Snooze ' + minutes + ' min'} disabled={busy} onPress={() => void run(async () => {
+      {item.notify === 1 && (!medicine || item.rule_enabled === 1) && [10, 30].map(minutes => <Button key={minutes} label={'Snooze ' + minutes + ' min'} disabled={busy} onPress={() => void run(async () => {
         if (!db) return;
         await snooze(db, id, minutes, Date.now());
         setSaved('Snooze saved.');

@@ -104,3 +104,46 @@ test('hydration cadence handles overnight waking hours and pause', () => {
     ['22:00','00:00','02:00','04:00']);
   assert.deepEqual(waterTimes({ ...defaults, waterAlerts: true, quietEnd: '22:00', quietStart: '22:00' }), []);
 });
+
+test('future tasks remain editable without scheduling alerts outside the horizon', async () => {
+  const { db, close } = sqlite();
+  const now = at('08:00');
+  try {
+    await migrate(db);
+    const service = schedules(db, randomUUID, () => now, () => zone);
+    const task = { title: 'Future task', description: null, priority: 'normal' as const,
+      rule: { frequency: 'once' as const, local_time: '09:00', weekdays_mask: 0, start_local_date: '2027-01-01',
+        end_local_date: null, notify: 1 as const, lead_minutes: 60 } };
+    await service.saveTask(task);
+    await service.saveTask({ ...task, rule: { ...task.rule, frequency: 'weekly', weekdays_mask: 1 } });
+    await materialize(db, randomUUID, now, zone);
+    const rows = await db.getAllAsync<Occurrence>('SELECT * FROM occurrences ORDER BY due_at');
+    assert.deepEqual(rows.map(row => row.local_date), ['2027-01-01','2027-01-04']);
+    assert.deepEqual(await desiredReminders(db, defaults, now, zone), []);
+    await moveOccurrence(db, rows[0].id, '2026-11-30', '09:00', now, zone);
+    await snooze(db, rows[0].id, 10, now);
+    assert.equal((await desiredReminders(db, defaults, now, zone))[0].at, at('08:10'));
+    assert.equal((await getOccurrence(db, rows[0].id))?.due_at, at('09:00'));
+  } finally { close(); }
+});
+
+test('disabling a medication removes an overdue snoozed reminder and retains the dose', async () => {
+  const { db, close } = sqlite();
+  const now = at('09:00');
+  try {
+    await migrate(db);
+    const service = schedules(db, randomUUID, () => now, () => zone);
+    await service.saveMedicine({ name: 'Test', dose_text: 'User instruction', instructions: null,
+      notify: 1, start: date, end: null, times: ['08:00'], days: 0 });
+    await materialize(db, randomUUID, now, zone);
+    const first = await db.getFirstAsync<Occurrence>('SELECT * FROM occurrences ORDER BY due_at LIMIT 1');
+    const dose = await getOccurrence(db, first!.id);
+    await snooze(db, dose!.id, 10, now);
+    assert.ok((await desiredReminders(db, defaults, now, zone)).some(row => row.occurrenceId === dose!.id));
+    await service.disableMedicine(dose!.owner_id);
+    assert.deepEqual(await desiredReminders(db, defaults, now, zone), []);
+    const preserved = await getOccurrence(db, dose!.id);
+    assert.equal(preserved?.status, 'pending');
+    assert.equal(preserved?.snooze_until, null);
+  } finally { close(); }
+});
