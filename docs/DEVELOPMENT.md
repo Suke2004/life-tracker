@@ -19,7 +19,7 @@ All alerts are dated one-shots, including routines, so cancellation, snooze and 
 
 ## Privacy and extensions
 
-`plugins/with-offline-release.cjs` removes the release Internet permission. Development builds keep it for Metro. Re-run prebuild when the Expo config changes and inspect the merged release manifest. No remote telemetry or app updates are configured.
+`plugins/with-offline-release.cjs` removes Internet, legacy external storage and overlay permissions from the release manifest. Development builds keep it for Metro. Re-run prebuild when the Expo config changes and inspect the merged release manifest. No remote telemetry or app updates are configured.
 
 JSON format version 1 is independent of the SQLite schema version. If extending the format, update validation, reference checks, snapshot ordering and replacement together. Define how to migrate earlier backups before changing the supported version. Exports omit native jobs. Clean installations can restore directly during onboarding. Clear data replaces user records and preferences and re-seeds categories. Any files already shared remain in their chosen destinations.
 
