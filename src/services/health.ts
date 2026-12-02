@@ -45,16 +45,18 @@ export async function saveSleep(db: Database, id: string, input: z.infer<typeof 
   });
 }
 
-export async function savePeriod(db: Database, id: string, input: z.infer<typeof periodInput>, now: number, editing = false) {
+export async function writePeriod(tx: Sql, id: string, input: z.infer<typeof periodInput>, now: number, editing = false) {
   const row = periodInput.parse(input);
   if (row.start_date > dayOf(now) || (row.end_date && row.end_date > dayOf(now))) throw new Error('Choose dates at or before today.');
-  await db.atomic(async tx => {
-    const overlap = await tx.getFirstAsync(`SELECT id FROM period_logs WHERE id<>?
+  const overlap = await tx.getFirstAsync(`SELECT id FROM period_logs WHERE id<>?
       AND (end_date IS NULL OR end_date>=?) AND (? IS NULL OR start_date<=?)`, id, row.start_date, row.end_date, row.end_date);
-    if (overlap) throw new Error('These dates overlap another period. Add an end date to any open period first.');
-    if (editing) await tx.runAsync('UPDATE period_logs SET start_date=?, end_date=?, note=?, updated_at=? WHERE id=?', row.start_date, row.end_date, row.note, now, id);
-    else await tx.runAsync('INSERT INTO period_logs VALUES(?,?,?,?,?,?)', id, row.start_date, row.end_date, row.note, now, now);
-  });
+  if (overlap) throw new Error('These dates overlap another period. Add an end date to any open period first.');
+  if (editing) await tx.runAsync('UPDATE period_logs SET start_date=?, end_date=?, note=?, updated_at=? WHERE id=?', row.start_date, row.end_date, row.note, now, id);
+  else await tx.runAsync('INSERT INTO period_logs VALUES(?,?,?,?,?,?)', id, row.start_date, row.end_date, row.note, now, now);
+}
+
+export function savePeriod(db: Database, id: string, input: z.infer<typeof periodInput>, now: number, editing = false) {
+  return db.atomic(tx => writePeriod(tx, id, input, now, editing));
 }
 
 export async function waterTotal(db: Sql, start: number, end: number) {

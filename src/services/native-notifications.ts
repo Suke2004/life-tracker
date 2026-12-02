@@ -7,19 +7,23 @@ import { desiredReminders, fingerprint, MAX_JOBS, syncReminders, type Channel, t
 import { readSettings } from './settings';
 
 export const channels: Record<Channel, string> = {
-  medication: 'Medication', hydration: 'Hydration', schedule: 'Schedule', sleep: 'Sleep',
+  medication: 'Medication', hydration: 'Hydration', schedule: 'Schedule', sleep: 'Sleep', safety: 'Safety check-ins',
+  cycle: 'Personal reminders',
+  money: 'Money review',
 };
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
+let channelsReady: Promise<unknown> | undefined;
 async function ensureChannels() {
   if (Platform.OS !== 'android') return;
-  await Promise.all(Object.entries(channels).map(([id, name]) => Notifications.setNotificationChannelAsync(id, {
-    name, importance: id === 'medication' ? Notifications.AndroidImportance.HIGH : Notifications.AndroidImportance.DEFAULT,
+  channelsReady ??= Promise.all(Object.entries(channels).map(([id, name]) => Notifications.setNotificationChannelAsync(id, {
+    name, importance: id === 'medication' || id === 'safety' ? Notifications.AndroidImportance.HIGH : Notifications.AndroidImportance.DEFAULT,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
-  })));
+  }))).catch(error => { channelsReady = undefined; throw error; });
+  await channelsReady;
 }
 
 export async function permissionStatus() {
@@ -27,10 +31,10 @@ export async function permissionStatus() {
   const permission = await Notifications.getPermissionsAsync();
   const blocked = new Set<Channel>();
   if (Platform.OS === 'android') {
-    for (const id of Object.keys(channels) as Channel[]) {
+    await Promise.all((Object.keys(channels) as Channel[]).map(async id => {
       const channel = await Notifications.getNotificationChannelAsync(id);
       if (channel?.importance === Notifications.AndroidImportance.NONE) blocked.add(id);
-    }
+    }));
   }
   const exact = Platform.OS === 'android' ? await Notifications.getExactAlarmPermissionsAsync().catch(() => null) : null;
   return {
@@ -44,6 +48,10 @@ export async function permissionStatus() {
 export async function requestPermission() {
   await ensureChannels();
   return Notifications.requestPermissionsAsync();
+}
+
+export function dismissSafetyCheckIn() {
+  return Notifications.dismissNotificationAsync('lifetrack-safety:check-in');
 }
 
 const port: ReminderPort = {
@@ -61,7 +69,8 @@ const port: ReminderPort = {
       identifier: 'lifetrack-' + reminder.key,
       content: {
         title: reminder.title, body: reminder.body, sound: true,
-        data: { scope: 'lifetrack', key: reminder.key, fingerprint: hash, target: reminder.target, occurrenceId: reminder.occurrenceId },
+        data: { scope: 'lifetrack', key: reminder.key, fingerprint: hash, target: reminder.target,
+          occurrenceId: reminder.occurrenceId, reviewWeek: reminder.reviewWeek ?? null },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(reminder.at), channelId: reminder.channel },
     });
@@ -78,10 +87,12 @@ async function runReconcile(db: Database) {
   const all = await desiredReminders(db, settings, now);
   const available = permission.allowed ? all.filter(job => !permission.blocked.has(job.channel)) : [];
   // Divide scarce OS slots across channels before filling the remaining slots chronologically.
-  const channelBudget = Math.floor(MAX_JOBS / Object.keys(channels).length);
-  const planned = new Set<Reminder>();
+  const reserved = new Set<Channel>(['safety', 'cycle', 'money']);
+  const planned = new Set(available.filter(job => reserved.has(job.channel)));
+  const channelBudget = Math.floor((MAX_JOBS - planned.size) / (Object.keys(channels).length - reserved.size));
   const assigned = new Map<Channel, number>();
   for (const job of available) {
+    if (reserved.has(job.channel)) continue;
     const count = assigned.get(job.channel) ?? 0;
     if (count < channelBudget) {
       planned.add(job);

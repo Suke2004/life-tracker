@@ -27,6 +27,21 @@ async function dailyExpenses(db: Sql, month: string, cutoff: number, zone: strin
       AND t.deleted_at IS NULL AND t.kind='expense' GROUP BY days.day ORDER BY days.day`, ...days.flat());
 }
 
+function expenseCategories(db: Sql, start: number, end: number) {
+  return db.getAllAsync<CategoryExpense>(`SELECT c.id,c.name,SUM(t.amount_paise) AS amount
+    FROM transactions t JOIN categories c ON c.id=t.category_id
+    WHERE t.kind='expense' AND t.deleted_at IS NULL AND t.occurred_at>=? AND t.occurred_at<?
+    GROUP BY c.id ORDER BY amount DESC,c.name`, start, end);
+}
+
+export function monthFlowSummary(db: Database, month: string, now = Date.now(), zone = deviceZone()) {
+  const { start, end } = bounds(month, now, zone);
+  return db.atomic(async tx => {
+    const flow = await cashFlow(tx, start, end);
+    return { ...flow, net: flow.income - flow.expense, categories: await expenseCategories(tx, start, end) };
+  });
+}
+
 export function monthReport(db: Database, month: string, now = Date.now(), zone = deviceZone()) {
   const { start, end, partial } = bounds(month, now, zone);
   return db.atomic(async tx => {
@@ -39,10 +54,7 @@ export function monthReport(db: Database, month: string, now = Date.now(), zone 
     const closing = await ledgerBalance(tx, end);
     const adjustments = await tx.getFirstAsync<{ total: number }>(
       'SELECT COALESCE(SUM(opening_balance_paise),0) AS total FROM accounts WHERE opened_at>=? AND opened_at<?', start, end);
-    const categories = await tx.getAllAsync<CategoryExpense>(`SELECT c.id,c.name,SUM(t.amount_paise) AS amount
-      FROM transactions t JOIN categories c ON c.id=t.category_id
-      WHERE t.kind='expense' AND t.deleted_at IS NULL AND t.occurred_at>=? AND t.occurred_at<?
-      GROUP BY c.id ORDER BY amount DESC,c.name`, start, end);
+    const categories = await expenseCategories(tx, start, end);
     const daily = await dailyExpenses(tx, month, end, zone);
     const sleep = await sleepDayTotals(tx, start, end, zone);
     return { ...flow, net: flow.income - flow.expense, opening, closing, adjustment: adjustments?.total ?? 0,

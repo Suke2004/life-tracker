@@ -80,7 +80,7 @@ test('A10: validated round trip, invalid files, atomic replace rollback and clea
     assert.equal(await exportBackup(target.db, '1.0.0', now), original);
     assert.equal(await ledgerBalance(target.db, now + 1), await ledgerBalance(source.db, now + 1));
     assert.throws(() => parse('{"schemaVersion":'));
-    assert.throws(() => parse(original.replace('"schemaVersion": 1', '"schemaVersion": 999')));
+    assert.throws(() => parse(original.replace('"schemaVersion": 2', '"schemaVersion": 999')));
     const invalid = JSON.parse(original);
     invalid.transactions[0].from_account_id = randomUUID();
     assert.throws(() => parse(JSON.stringify(invalid)), /inconsistent/);

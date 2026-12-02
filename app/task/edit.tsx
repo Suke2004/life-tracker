@@ -9,6 +9,8 @@ import { useQuery, useRuntime } from '../../src/hooks/runtime';
 import { getOccurrence, moveOccurrence } from '../../src/services/occurrences';
 import { schedules } from '../../src/services/schedule';
 import { priorities, type Due, type Rule, type Task } from '../../src/services/schedule-model';
+import { useFeedback } from '../../src/components/feedback';
+import { Fold } from '../../src/components/scenes';
 
 export default function TaskRoute() {
   const { id, scope } = useLocalSearchParams<{ id?: string; scope?: string }>();
@@ -20,7 +22,7 @@ export default function TaskRoute() {
   }, id);
   if (!id) return <TaskForm />;
   if (query.data?.rule) return <TaskForm key={id + scope} current={{ occurrence: query.data.occurrence, rule: query.data.rule }} single={scope === 'one'} />;
-  return <Screen title="Task" modal><State loading={query.data === undefined} error={query.error} retry={query.retry} />
+  return <Screen title="Task" modal tone="lilac" art="calendar"><State loading={query.data === undefined} error={query.error} retry={query.retry} />
     {query.data === null && <Empty>This task could not be found.</Empty>}
   </Screen>;
 }
@@ -28,6 +30,7 @@ export default function TaskRoute() {
 function TaskForm({ current, single = false }: { current?: { occurrence: Due; rule: Rule }; single?: boolean }) {
   const router = useRouter();
   const { db, refresh } = useRuntime();
+  const feedback = useFeedback();
   const { run, busy, error } = useAction();
   const [initial] = useState(() => current?.occurrence.due_at ?? Date.now() + 3600000);
   const [date, setDate] = useState(dayOf(initial));
@@ -39,24 +42,27 @@ function TaskForm({ current, single = false }: { current?: { occurrence: Due; ru
   const [mask, setMask] = useState(current?.rule.weekdays_mask ?? 0);
   const [notify, setNotify] = useState<0 | 1>(current?.rule.notify ?? 1);
   const [lead, setLead] = useState(String(current?.rule.lead_minutes ?? 0));
-  return <Screen title={single ? 'Reschedule occurrence' : current ? 'Edit future tasks' : 'New task'} modal>
-    <Card>
-      {!single && <>
-        <Field label="Task title" value={title} onChangeText={setTitle} maxLength={120} />
+  return <Screen title={single ? 'Move this task' : current ? 'Edit future tasks' : 'New task'} modal tone="lilac" art="calendar">
+    <Card tone="lilac">
+      {!single && <Field label="Task title" placeholder="What needs doing?" value={title} onChangeText={setTitle} maxLength={120} />}
+      <DateField label="Due" date={date} time={time} onDate={setDate} onTime={setTime} />
+      {current && !single && <Txt tone="muted">Changes apply from the selected task onward.</Txt>}
+    </Card>
+    {!single && <>
+      <Fold label="Notes and priority" icon="pencil-outline" active={Boolean(description) || priority !== 'normal'}>
         <Field label="Description (optional)" value={description} onChangeText={setDescription} multiline maxLength={1000} />
         <Txt>Priority</Txt>
         <Choices options={priorities.map(key => ({ key, label: key[0].toUpperCase() + key.slice(1) }))} value={priority} onChange={setPriority} />
-      </>}
-      <DateField label="Due" date={date} time={time} onDate={setDate} onTime={setTime} />
-      {!single && <>
+      </Fold>
+      <Fold label="Repeat and reminders" icon="notifications-outline" active={frequency !== 'once' || notify === 0}
+        hint={notify ? 'Reminder enabled' : 'Reminder off'}>
         <Frequency value={frequency} mask={mask} onChange={setFrequency} onMask={setMask} />
         <ReminderChoice value={notify} onChange={setNotify} />
         {notify === 1 && <Field label="Reminder lead time (minutes)" value={lead} onChangeText={setLead} keyboardType="number-pad" />}
-      </>}
-      {current && !single && <Txt tone="muted">Changes apply from the selected occurrence onward.</Txt>}
-    </Card>
+      </Fold>
+    </>}
     <Failure error={error} />
-    <Button label="Save task" primary busy={busy} onPress={() => void run(async () => {
+    <Button label="Save task" primary tone="lilac" icon="checkmark-outline" busy={busy} onPress={() => void run(async () => {
       if (!db) return;
       if (single && current) await moveOccurrence(db, current.occurrence.id, date, time, Date.now());
       else {
@@ -67,6 +73,9 @@ function TaskForm({ current, single = false }: { current?: { occurrence: Due; ru
         }, current?.occurrence.id);
       }
       refresh();
+      feedback('task', single ? 'Task rescheduled.' : current ? 'Tasks updated.' : 'Task added.',
+        { count: single || frequency === 'once' ? 1 : frequency === 'daily' ? 5 : mask.toString(2).replace(/0/g, '').length,
+          operation: current ? 'edit' : undefined });
       if (current && !single) router.dismissTo('/schedule');
       else router.back();
     })} />

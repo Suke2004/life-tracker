@@ -2,6 +2,7 @@ import type { Database } from './types';
 import { healthMigration } from './health-migration';
 import { scheduleMigration } from './schedule-migration';
 import { seedCategories } from './seed-categories';
+import { personalMigration } from './personal-migration';
 
 export const migrations = [
   `
@@ -41,6 +42,7 @@ export const migrations = [
   `,
   healthMigration,
   scheduleMigration,
+  personalMigration,
 ];
 
 export async function migrate(db: Database) {

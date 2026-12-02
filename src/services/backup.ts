@@ -7,14 +7,17 @@ import { accountSchema, categorySchema, revisionSchema, transactionSchema } from
 import { periodSchema, sleepSchema, waterSchema } from './health';
 import { occurrenceSchema, medicineSchema, ruleSchema, taskSchema } from './schedule-model';
 import { defaults, readSettings, settingsSchema, writeSettings } from './settings';
+import { CONTACT_LIMIT, contactSchema } from './safety';
+import { wellnessSchema } from './wellness';
 
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 const tableSchemas = {
   accounts: accountSchema, categories: categorySchema, transactions: transactionSchema,
   transaction_revisions: revisionSchema, water_logs: waterSchema, sleep_logs: sleepSchema,
   period_logs: periodSchema, medications: medicineSchema, tasks: taskSchema,
   schedule_rules: ruleSchema, occurrences: occurrenceSchema,
+  wellness_logs: wellnessSchema, trusted_contacts: contactSchema,
 };
 
 const tables = Object.keys(tableSchemas) as Array<keyof typeof tableSchemas>;
@@ -25,6 +28,7 @@ const schema = z.object({
   water_logs: z.array(waterSchema), sleep_logs: z.array(sleepSchema), period_logs: z.array(periodSchema),
   medications: z.array(medicineSchema), tasks: z.array(taskSchema),
   schedule_rules: z.array(ruleSchema), occurrences: z.array(occurrenceSchema),
+  wellness_logs: z.array(wellnessSchema), trusted_contacts: z.array(contactSchema).max(CONTACT_LIMIT),
 });
 export type Backup = z.infer<typeof schema>;
 const validatedBrand = Symbol('validated');
@@ -45,9 +49,10 @@ export function validateBackup(text: string, bytes: number, now = Date.now()): V
   let raw: unknown;
   try { raw = JSON.parse(text); }
   catch { throw new Error('This file does not contain valid JSON.'); }
-  if (!raw || typeof raw !== 'object' || !('schemaVersion' in raw) || raw.schemaVersion !== BACKUP_VERSION) {
+  if (!raw || typeof raw !== 'object' || !('schemaVersion' in raw) || (raw.schemaVersion !== 1 && raw.schemaVersion !== BACKUP_VERSION)) {
     throw new Error('This LifeTrack backup format is unsupported.');
   }
+  if (raw.schemaVersion === 1) raw = { ...raw, schemaVersion: BACKUP_VERSION, wellness_logs: [], trusted_contacts: [] };
   const parsed = schema.safeParse(raw);
   if (!parsed.success) throw new Error('The backup contains missing or invalid records.');
   const data = parsed.data;
@@ -60,8 +65,12 @@ export function validateBackup(text: string, bytes: number, now = Date.now()): V
     if (new Set(data[table].map(row => row.id)).size !== data[table].length) invalid();
   }
   if (new Set(data.transactions.map(row => row.client_request_id)).size !== data.transactions.length ||
-      new Set(data.occurrences.map(row => row.occurrence_key)).size !== data.occurrences.length) invalid();
+      new Set(data.occurrences.map(row => row.occurrence_key)).size !== data.occurrences.length ||
+      new Set(data.wellness_logs.map(row => row.local_date)).size !== data.wellness_logs.length ||
+      new Set(data.trusted_contacts.map(row => row.phone)).size !== data.trusted_contacts.length ||
+      data.wellness_logs.some(row => row.local_date > latestPeriodDate)) invalid();
   const accounts = new Map(data.accounts.map(row => [row.id, row]));
+  if (data.settings.savingsGoal && !accounts.has(data.settings.savingsGoal.accountId)) invalid();
   const categories = new Map(data.categories.map(row => [row.id, row]));
   const postings = new Map(data.transactions.map(row => [row.id, row]));
   const medications = new Map(data.medications.map(row => [row.id, row]));
@@ -123,8 +132,9 @@ export function validateBackup(text: string, bytes: number, now = Date.now()): V
 
 async function clearRecords(tx: Sql) {
   await tx.runAsync('DELETE FROM notification_jobs');
+  await tx.runAsync('DELETE FROM safety_check_in');
   for (const table of [...tables].reverse()) await tx.runAsync('DELETE FROM ' + table);
-  await tx.runAsync('DELETE FROM settings');
+  await tx.runAsync("DELETE FROM settings WHERE key='preferences'");
 }
 
 export function restoreBackup(db: Database, data: ValidatedBackup) {
@@ -148,5 +158,6 @@ export function clearUserData(db: Database) {
     await clearRecords(tx);
     await tx.execAsync(seedCategories);
     await writeSettings(tx, defaults);
+    await tx.runAsync("DELETE FROM settings WHERE key='deviceLock'");
   });
 }

@@ -12,9 +12,19 @@ export default {
   android: {
     package: 'com.personal.lifetrack',
     allowBackup: false,
-    adaptiveIcon: { foregroundImage: './assets/adaptive-foreground.png', backgroundColor: '#0066cc' },
+    blockedPermissions: ['android.permission.READ_MEDIA_IMAGES'],
+    adaptiveIcon: { foregroundImage: './assets/adaptive-foreground.png', backgroundColor: '#793F94' },
     predictiveBackGestureEnabled: true,
   },
   ios: { bundleIdentifier: 'com.personal.lifetrack' },
-  plugins: ['expo-router', 'expo-sqlite', 'expo-notifications', '@react-native-community/datetimepicker', './plugins/with-offline-release.cjs'],
+  plugins: [
+    'expo-router', 'expo-sqlite', 'expo-notifications', '@react-native-community/datetimepicker',
+    ['expo-location', {
+      locationWhenInUsePermission: 'Allow LifeTrack to attach your current location when you choose to share it.',
+      locationAlwaysPermission: false, locationAlwaysAndWhenInUsePermission: false,
+      motionUsagePermission: false, locationFullAccuracyPermission: false,
+    }],
+    ['expo-local-authentication', { faceIDPermission: 'Allow LifeTrack to unlock using Face ID.' }],
+    './plugins/with-offline-release.cjs',
+  ],
 } satisfies ExpoConfig;

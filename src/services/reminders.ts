@@ -1,9 +1,13 @@
 import type { Database } from '../db/types';
-import { epoch, addDays, dayOf, deviceZone, timeOf } from '../domain/time';
+import { epoch, addDays, dayOf, dayOfWeek, dayRange, deviceZone, timeOf } from '../domain/time';
 import type { Settings } from './settings';
 import { WINDOW_DAYS } from './schedule-model';
+import { currentCheckIn } from './safety';
+import { readCycleEstimate } from './cycle-estimate';
+import { waterTotal } from './health';
+import { cashFlow } from './ledger';
 
-export type Channel = 'medication' | 'hydration' | 'schedule' | 'sleep';
+export type Channel = 'medication' | 'hydration' | 'schedule' | 'sleep' | 'safety' | 'cycle' | 'money';
 export type Reminder = {
   key: string;
   occurrenceId: string | null;
@@ -11,7 +15,8 @@ export type Reminder = {
   channel: Channel;
   title: string;
   body: string;
-  target: 'occurrence' | 'water' | 'sleep' | 'settings';
+  target: 'occurrence' | 'water' | 'sleep' | 'settings' | 'safety' | 'period' | 'money';
+  reviewWeek?: string;
 };
 export type NativeJob = { id: string; key: string; fingerprint: string };
 export interface ReminderPort {
@@ -22,6 +27,12 @@ export interface ReminderPort {
 
 export const MAX_JOBS = 56;
 const clockMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+function isQuiet(time: string, settings: Settings) {
+  const start = clockMinutes(settings.quietStart);
+  const end = clockMinutes(settings.quietEnd);
+  const minute = clockMinutes(time);
+  return start < end ? minute >= start && minute < end : minute >= start || minute < end;
+}
 
 export function waterTimes(settings: Settings) {
   if (!settings.waterAlerts) return [];
@@ -40,6 +51,39 @@ export async function desiredReminders(db: Database, settings: Settings, now: nu
   const today = dayOf(now, zone);
   const through = epoch(addDays(today, WINDOW_DAYS), '00:00', zone);
   const reminders: Reminder[] = [];
+  const checkIn = await currentCheckIn(db);
+  if (checkIn && checkIn.due_at > now) reminders.push({
+    key: 'safety:check-in', at: checkIn.due_at, channel: 'safety', target: 'safety', occurrenceId: null,
+    title: 'LifeTrack reminder', body: 'Open LifeTrack when it is safe to check in.',
+  });
+  if (settings.cycleAlerts) {
+    const estimate = await readCycleEstimate(db, today);
+    if (estimate) {
+      const at = epoch(addDays(estimate.date, -settings.cycleLeadDays), settings.quietEnd, zone);
+      // Only the next estimate gets an alert. It is renewed when a new start is logged.
+      if (at > now) reminders.push({
+        key: 'cycle:estimate', occurrenceId: null, at, channel: 'cycle', target: 'period',
+        title: 'LifeTrack reminder',
+        body: settings.privateAlerts ? 'Open LifeTrack to view your reminder.' : 'Your estimated period start is coming up.',
+      });
+    }
+  }
+  if (settings.weeklyMoneyAlerts) {
+    const weekday = dayOfWeek(today);
+    const sunday = addDays(today, 7 - weekday);
+    const time = isQuiet('18:00', settings) ? settings.quietEnd : '18:00';
+    const at = epoch(sunday, time, zone);
+    if (at > now) {
+      const monday = addDays(today, 1 - weekday);
+      const week = await cashFlow(db, epoch(monday, '00:00', zone), now + 1);
+      if (week.income || week.expense) reminders.push({
+        key: 'money:weekly-review', occurrenceId: null, at, channel: 'money', target: 'money',
+        reviewWeek: monday,
+        title: 'LifeTrack reminder',
+        body: settings.privateAlerts ? 'Open LifeTrack to view your reminder.' : 'Take a moment to review your money activity.',
+      });
+    }
+  }
   const rows = await db.getAllAsync<{
     id: string; kind: 'medication' | 'task'; title: string; trigger_at: number;
   }>(`SELECT o.id,r.kind,r.title,COALESCE(o.snooze_until,o.due_at-r.lead_minutes*60000) AS trigger_at
@@ -57,17 +101,14 @@ export async function desiredReminders(db: Database, settings: Settings, now: nu
     });
   }
   const times = waterTimes(settings);
+  const waterGoalMet = times.length > 0 && await waterTotal(db, ...dayRange(today, zone)) >= settings.waterGoal;
   for (let offset = 0; offset < WINDOW_DAYS; offset++) {
     const date = addDays(today, offset);
     const slots = new Set<number>();
-    for (const time of times) {
+    for (const time of offset === 0 && waterGoalMet ? [] : times) {
       const at = epoch(date, time, zone);
       const actual = timeOf(at, zone);
-      const start = clockMinutes(settings.quietStart);
-      const end = clockMinutes(settings.quietEnd);
-      const minute = clockMinutes(actual);
-      const quiet = start < end ? minute >= start && minute < end : minute >= start || minute < end;
-      if (at <= now || quiet || slots.has(at)) continue;
+      if (at <= now || isQuiet(actual, settings) || slots.has(at)) continue;
       slots.add(at);
       reminders.push({ key: 'water:' + date + 'T' + time, occurrenceId: null, at, channel: 'hydration', target: 'water',
         title: 'LifeTrack reminder', body: settings.privateAlerts ? 'Open LifeTrack for your routine.' : 'Time for a water break.' });
@@ -84,7 +125,7 @@ export async function desiredReminders(db: Database, settings: Settings, now: nu
 
 // FNV-1a is only a change detector. The payload contains no user text.
 export function fingerprint(reminder: Reminder) {
-  const value = JSON.stringify([reminder.at, reminder.channel, reminder.title, reminder.body, reminder.target, reminder.occurrenceId]);
+  const value = JSON.stringify([reminder.at, reminder.channel, reminder.title, reminder.body, reminder.target, reminder.occurrenceId, reminder.reviewWeek ?? null]);
   let hash = 2166136261;
   for (let index = 0; index < value.length; index++) hash = Math.imul(hash ^ value.charCodeAt(index), 16777619);
   return String(hash >>> 0);
