@@ -13,7 +13,7 @@ Run these cases on a clean installation with USB debugging enabled. Use a tempor
 
 ## Native alerts
 
-Record phone make, model, Android version, exact-alarm status, channel status, battery settings, expected trigger and observed delivery time. Begin with Settings → Notifications → Schedule test alert (15 seconds). For background tests use due times several minutes ahead to allow enough time to prepare.
+Record phone make, model, Android version, exact-alarm status, channel status, battery settings, expected trigger and observed delivery time. In Settings, open Routines and use Schedule test alert (15 seconds). For background tests use due times several minutes ahead to allow enough time to prepare.
 
 | Case | Observe |
 | --- | --- |
@@ -28,3 +28,21 @@ Record phone make, model, Android version, exact-alarm status, channel status, b
 | Timezone change and renewal | Reopen in a different timezone and compare future times and completed history. Reopen before the oldest channel coverage expires. |
 
 `adb -d shell am start -n com.personal.lifetrack/.MainActivity` opens the installed release. The app’s Settings status reports what was registered with Android. Use the notification shade or request/notification list to establish what actually arrived.
+
+## Wellness, safety and privacy
+
+1. Install over an earlier signed release containing test records. Verify existing data and preferences, then restore a version 1 backup in a disposable profile. Start a fresh profile and finish setup with money tracking set to later.
+2. Save mood, flow, pain at zero and a symptom from Today. Check Wellness history and the cycle calendar, reopen the entry, edit it, restart and verify persistence. Confirm future dates are disabled in the calendar.
+3. Test palette, light and dark mode, large text, system reduced motion and Discreet Home. Check that the tab bar and forms remain usable with the keyboard open and that hidden Home summaries can still be reached from their tabs.
+4. Save and edit a test contact. Open the dialer and verify its number. Return without placing a call. Verify the SMS draft recipient and body. Exercise location denied, permission granted and an unavailable location. Leave Messages without sending.
+5. Start and cancel check-ins with notifications allowed and denied. Inspect scheduled alarms and run a full-duration check-in with the app backgrounded. Tap the delivered notification and verify the Safety screen opens. Repeat with the Safety channel disabled.
+6. Enable app lock with a device credential. Check cold launch, background/return, deep links, canceled unlock and emergency dialer access while locked. With screenshot protection on, check screenshot and recent-apps preview behavior. Re-enable screenshots after turning off both controls.
+## Planning and finance checks
+
+- On a fresh install, complete onboarding with no reminders selected, then repeat with period and water alerts. Verify the notification permission appears only in the second flow. Test skip, back, optional account setup and backup restore.
+- In Health → Cycle, log a synthetic period start, inspect the estimate and navigate to a future month. Enable a reminder, edit the start, then delete the entry. Confirm the Android pending notification moves once and cancels afterward.
+- Under private alerts, inspect the lock-screen wording and open a delivered cycle reminder. Confirm it reaches Health → Cycle.
+- Record income, an expense and an internal transfer. Confirm the monthly summary excludes the transfer and the category drill-down opens the matching activity.
+- Link a savings goal to a separate account and transfer across the 25% and 100% thresholds. Withdraw money, edit the goal, and check that the displayed level follows the balance.
+- Turn on the weekly review with an empty week, then record income or spending. Inspect the scheduled Sunday alert and verify tapping it opens the corresponding week. Test quiet-hours behavior.
+- Compare small, moderate and large transactions at normal motion, then disable animations in Settings. Confirm the action still shows readable feedback. Repeat with a larger system font and dark mode.
