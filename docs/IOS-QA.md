@@ -2,6 +2,17 @@
 
 For direct installation, export a device build signed by an Apple Developer Program team. The ad hoc provisioning profile must include the iPhone's device identifier (UDID) and match the app's bundle identifier, `com.personal.lifetrack`. For a fork, set an identifier that your team owns before its first build. A simulator build runs in iOS Simulator on a Mac. [Apple device distribution](https://developer.apple.com/documentation/xcode/distributing-apps-to-your-development-devices)
 
+## Preview on an iPhone with Expo Go
+
+Install the current Expo Go from the App Store. Connect the iPhone and development computer to the same network, then run the following from the repository.
+
+```sh
+npm ci
+npx expo start --go --lan
+```
+
+Scan the terminal QR code with the iPhone camera and open it in Expo Go. Keep Metro running while you use the preview. Expo Go lets you try the app without an Apple Developer membership. To verify LifeTrack’s own app icon, standalone launch, Face ID, and native build settings, use a signed build. [Expo Go setup](https://docs.expo.dev/get-started/start-developing/) · [Face ID support](https://docs.expo.dev/versions/latest/sdk/local-authentication/)
+
 ## Hosted EAS build from Windows or macOS
 
 1. Sign in with `npx eas-cli@latest login`. On the first build for your checkout, run `npx eas-cli@latest init` to link it to the intended Expo project. If the CLI asks for a config edit, add the project ID it supplies under `extra.eas.projectId` in `app.config.ts`.
