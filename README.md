@@ -12,7 +12,7 @@ LifeTrack is an offline, Android-first tracker for wellness, period planning, ro
 
 ## Documentation
 
-[User guide](docs/USER-GUIDE.md) · [Development and data model](docs/DEVELOPMENT.md) · [Android QA](docs/ANDROID-QA.md) · [Verification record](docs/VERIFICATION.md)
+[User guide](docs/USER-GUIDE.md) · [Development and data model](docs/DEVELOPMENT.md) · [Android QA](docs/ANDROID-QA.md) · [iPhone build and QA](docs/IOS-QA.md) · [Verification record](docs/VERIFICATION.md)
 
 [Contributing](CONTRIBUTING.md) · [Security and privacy](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · [Bundled asset licenses](docs/licenses/README.md)
 
@@ -41,7 +41,13 @@ adb install -r artifacts/LifeTrack-1.0.0-android.apk
 
 The local script builds a release bundle and verifies the APK signature. Expo's generated release configuration uses the local development signing key for this sideload build. Keep the same signing key when upgrading an existing installation. The default APK bundles ARM64 and x86-64. Pass `-Architectures armeabi-v7a,arm64-v8a,x86,x86_64` to include all four available ABIs.
 
+Pass `-SkipMinification` if R8 runs out of memory or stalls on your build host. This produces a larger signed sideload APK with native minification and resource shrinking disabled.
+
 For EAS, use `npx eas-cli@latest init` to link the project, then `npx eas-cli@latest build --platform android --profile preview`. EAS requires an Expo account and Android signing configuration. EAS and Metro are build/development tools. The standalone app uses no service or account.
+
+## Build an installable iPhone app
+
+The `preview` profile builds a standalone `.ipa` for iPhones registered with an Apple Developer Program team. You can start a hosted EAS build from Windows after linking the project's Expo account and registering the phone. A Mac with Xcode can build, sign and export the app locally. [iPhone signing, installation and QA](docs/IOS-QA.md)
 
 ## Verify
 
@@ -53,7 +59,7 @@ npx expo-doctor
 npx expo export --platform android --output-dir dist/android
 ```
 
-The domain tests use Node's SQLite engine with the same migrations and services as the app. The component suite uses Jest and React Native Testing Library. Mock notification results demonstrate reconciliation logic. Use the Android QA checklist to record delivery on target devices.
+The domain tests use Node's SQLite engine with the same migrations and services as the app. The component suite uses Jest and React Native Testing Library. Mock notification results demonstrate reconciliation logic. Use the Android and iPhone QA checklists to record delivery on target devices.
 
 ## Reminder coverage and data
 

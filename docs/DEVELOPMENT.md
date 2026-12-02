@@ -27,7 +27,7 @@ LifeTrack reconciles dated local notifications on startup, foreground and after 
 
 The 56-job cap reserves one slot each for eligible cycle, weekly review and safety reminders, then budgets the remaining jobs across active routine channels. The cycle alert can fall beyond the 14-day routine horizon. It uses the estimated start minus the user’s lead days at quiet-hours end. Once its trigger time passes, the scheduler waits for a new estimate. The weekly review tests for income or expenses since Monday, schedules only the next eligible Sunday, and carries the corresponding week into the activity screen. The hydration query removes future alerts for today if the daily total reaches the goal. Reopen LifeTrack to refresh rolling coverage.
 
-Generic wording is the default. Android also uses private notification visibility. Coverage describes registration with the OS, and device settings affect actual delivery. See the [Android QA checklist](ANDROID-QA.md) for delivery tests.
+Generic wording is the default. Android also uses private notification visibility. Coverage describes registration with the OS, and device settings affect actual delivery. Use the [Android QA checklist](ANDROID-QA.md) and [iPhone QA checklist](IOS-QA.md#verify-on-a-physical-iphone) for delivery tests.
 
 ## Interface and motion
 
@@ -37,7 +37,7 @@ Buttons pair simple silhouettes with a text label where space permits and use ac
 
 ## Privacy and extensions
 
-`plugins/with-offline-release.cjs` removes Internet, legacy external storage and overlay permissions from the release manifest. Development builds keep it for Metro. Re-run prebuild when the Expo config changes and inspect the merged release manifest. No remote telemetry or app updates are configured.
+`plugins/with-offline-release.cjs` removes Internet, legacy external storage and overlay permissions from the Android release manifest. Android development builds keep Internet permission for Metro. Re-run prebuild when the Expo config changes and inspect the merged Android release manifest. No remote telemetry or app updates are configured.
 
 JSON format version 2 is independent of the SQLite schema version. Version 1 is normalized during validation. New preference fields use defaults when absent from an old file. Validate account references and restore earlier versions when changing data formats. Native alerts are recreated from restored records and preferences. Clearing data removes user records and preferences and re-seeds categories.
 

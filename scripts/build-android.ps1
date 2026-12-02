@@ -1,7 +1,8 @@
 param(
   [string]$Artifacts,
   [string]$Architectures = 'arm64-v8a,x86_64',
-  [string]$GradleInitScript
+  [string]$GradleInitScript,
+  [switch]$SkipMinification
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
@@ -15,6 +16,9 @@ if (!$env:JAVA_HOME -or !(Test-Path (Join-Path $env:JAVA_HOME 'bin/javac.exe')))
 $env:EXPO_NO_TELEMETRY = '1'
 $env:NODE_ENV = 'production'
 $GradleArguments = @(':app:assembleRelease', "-PreactNativeArchitectures=$Architectures", '--console=plain', '-Pexpo.android.cmakeObjectPathMax=245')
+if ($SkipMinification) {
+  $GradleArguments += @('-Pandroid.enableMinifyInReleaseBuilds=false', '-Pandroid.enableShrinkResourcesInReleaseBuilds=false')
+}
 if ($GradleInitScript) {
   $GradleArguments += @('-I', (Resolve-Path -LiteralPath $GradleInitScript).Path)
 }
